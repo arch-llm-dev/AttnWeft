@@ -1,0 +1,7 @@
+timestamp_utc,batch,heads,tokens,head_dim,dtype,seed,output_shape,qkv_elements,score_elements,qkv_payload_bytes,score_payload_bytes,max_abs_error,shape_ok,finite_ok,reference_ok,row_sums_ok,first_token_ok,passed,uniform_attention_ok,uniform_max_abs_error,future_invariance_ok,future_max_abs_error,future_change_start
+20261214T163358_737761Z,1,2,4,8,float32,42,"(1, 2, 4, 8)",192,32,768,128,1.1920928955078125e-07,True,True,True,True,True,True,True,5.960464477539063e-08,True,0.0,2
+20261214T163401_831685Z,1,2,8,8,float32,42,"(1, 2, 8, 8)",384,128,1536,512,1.1920928955078125e-07,True,True,True,True,True,True,True,1.7881393432617188e-07,True,0.0,4
+20261214T163405_135830Z,1,2,16,8,float32,42,"(1, 2, 16, 8)",768,512,3072,2048,4.76837158203125e-07,True,True,True,True,True,True,True,1.1920928955078125e-07,True,0.0,8
+20261214T163414_565302Z,1,2,32,8,float32,42,"(1, 2, 32, 8)",1536,2048,6144,8192,2.384185791015625e-07,True,True,True,True,True,True,True,1.1920928955078125e-07,True,0.0,16
+20261214T163419_398350Z,1,2,64,8,float32,42,"(1, 2, 64, 8)",3072,8192,12288,32768,2.384185791015625e-07,True,True,True,True,True,True,True,8.940696716308594e-08,True,0.0,32
+20261214T163422_667775Z,1,2,128,8,float32,42,"(1, 2, 128, 8)",6144,32768,24576,131072,5.066394805908203e-07,True,True,True,True,True,True,True,1.043081283569336e-07,True,0.0,64

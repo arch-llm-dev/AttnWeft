@@ -1,0 +1,1 @@
+AttnWeft explores memory–compute co-design for LLM attention, including compressed KV storage, grouped-query reuse, precision-aware arithmetic, and selective execution.
