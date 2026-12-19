@@ -4,10 +4,6 @@
 
 Validate the grouped-attention implementation in tiny-llm and quantify how changing the number of KV heads affects logical tensor storage.
 
-This experiment uses synthetic FP32 inputs. It compares each configuration against an MLX reference with explicitly repeated KV heads. It does not measure inference latency, physical memory traffic, energy, or trained-model quality.
-
-
-Use the existing tiny-llm PDM environment on the Apple Silicon Mac. The environment must include MLX and Matplotlib. If Matplotlib is missing, install it from the tiny-llm repository root:
 
 ```bash
 cd "/Users/sohroy/Documents/Research/tiny-llm"
@@ -16,7 +12,7 @@ pdm add -dG attnweft matplotlib
 
 The commands below run from the tiny-llm root. `PYTHONPATH` makes the local, completed tiny-llm source available; Python finds `week2_reporting.py` beside the experiment script.
 
-## 1. Check the command-line interface
+##  Check the command-line interface
 
 ```bash
 cd "/Users/sohroy/Documents/Research/tiny-llm"
@@ -37,7 +33,7 @@ PYTHONPATH="$PWD/src:$PWD" pdm run python \
 
 `--heads` aliases `--query-heads`; `--tokens` aliases `--query-tokens`. All dimensions must be positive, Hq must be divisible by Hkv, and this causal experiment requires Tq <= Tkv.
 
-## 2. Run one GQA configuration first
+##  Run one GQA configuration first
 
 ```bash
 cd "/Users/sohroy/Documents/Research/tiny-llm"
@@ -62,9 +58,9 @@ Probabilities: (1, 8, 8, 8)
 Output:        (1, 8, 8, 16)
 ```
 
-Four query heads share each KV head. Confirm that `shape_ok`, `finite_ok`, and `reference_ok` all report `PASS` before continuing. The maximum absolute error is measured; it is not required to be exactly zero.
 
-## 3. Sweep the KV-head count
+
+##  Sweep the KV-head count
 
 Hold B, Hq, Tq, Tkv, D, dtype, and seed fixed. Change only Hkv:
 
@@ -86,9 +82,8 @@ cd "/Users/sohroy/Documents/Research/tiny-llm"
 )
 ```
 
-The subshell stops on the first failed command without exiting the parent interactive shell.
 
-Expected analytical storage:
+Aanalytical storage:
 
 | Hkv | Organization | Query heads per KV head | Q bytes | K+V bytes | Q+K+V bytes | KV savings | Total QKV savings |
 |---:|---|---:|---:|---:|---:|---:|---:|
@@ -97,9 +92,9 @@ Expected analytical storage:
 | 2 | GQA | 4 | 4,096 | 2,048 | 6,144 | 75% | 50% |
 | 1 | MQA | 8 | 4,096 | 1,024 | 5,120 | 87.5% | 58.33% |
 
-For every row, the probability tensor has 512 elements and the expected output has 1,024 elements. Each configuration must match its own repeated-KV reference; outputs from different Hkv configurations are not expected to match one another.
 
-## 4. Run a decode-shaped case
+
+##  Decode-shaped case
 
 ```bash
 cd "/Users/sohroy/Documents/Research/tiny-llm"
@@ -127,9 +122,9 @@ The query corresponds to absolute position 15, so it can attend to all 16 availa
 
 The square and decode-shaped cases produce separate storage plots because the reporter holds Tq and Tkv fixed within each KV-head sweep. To obtain a complete decode-shaped sweep, repeat Step 3 with `--query-tokens 1 --kv-tokens 16`.
 
-## 5. Check input validation
+##  Check input validation
 
-Run each command separately. Both should be rejected by argument validation with a nonzero exit status, before writing results.
+ Both should be rejected by argument validation with a nonzero exit status, before writing results.
 
 Invalid grouping:
 
@@ -147,7 +142,7 @@ PYTHONPATH="$PWD/src:$PWD" pdm run python \
   --query-tokens 8 --kv-tokens 4
 ```
 
-These check the experiment's command-line validation, not every validation path in the grouped-attention function itself.
+
 
 ## Correctness checks and causal convention
 
@@ -161,7 +156,7 @@ The repeat count is Hq / Hkv. For example, Hq=4 and Hkv=2 gives repeated KV-head
 
 For rectangular causal attention, query row i corresponds to absolute position `Tkv - Tq + i`. Key j is allowed when `j <= Tkv - Tq + i`. The implementation receives `mask="causal"`; the reference receives an independently constructed additive mask using this convention.
 
-The current Week 2 script runs these three basic checks. It does not yet repeat Week 1's identical-key or future-perturbation behavioral checks for grouped attention.
+
 
 ## Generated reports
 
@@ -176,9 +171,7 @@ All paths below are relative to `results/week2/` unless `--results-dir` override
 | `probabilities_*.png` | The same reference probabilities displayed as numbers in a table, to four significant digits; not a heatmap |
 | `*.sha256` | Plot-data fingerprints used to reuse unchanged PNGs |
 
-Numerical probability PNGs are created only when both Tq and Tkv are at most 32. Larger successful cases still export probability CSVs. Query head 0 uses KV head 0 under the contiguous grouping convention.
 
-The probability matrix is calculated separately for inspection; it is not extracted from the grouped-attention function. The numerical output comparison validates the actual implementation.
 
 
 ## Storage formulas
@@ -202,24 +195,6 @@ KV savings (%)         = 100 * (1 - Hkv / Hq)
 QKV savings (%)        = 100 * (1 - QKV bytes / MHA baseline QKV bytes)
 ```
 
-The FP32 MHA baseline uses the same B, Hq, Tq, Tkv, and D, changing only Hkv to Hq. Q storage, probability dimensions, and output dimensions therefore remain fixed during this sweep. Total QKV savings are smaller than KV-only savings because Q does not shrink.
-
-These are logical tensor payloads. Reference-only repeated KV tensors, allocation overhead, model weights, and other model intermediates are excluded. This is not yet a total-model KV-cache calculation across layers. The full logical probability matrix may be avoided by fused implementations.
-
-## Reproducibility and findings
-
-Before changing implementations, preserve the relevant source and results with a commit or a separate results directory. Record both commit IDs and any uncommitted changes:
-
-```bash
-git -C "/Users/sohroy/Documents/Research/AttnWeft" rev-parse HEAD
-git -C "/Users/sohroy/Documents/Research/AttnWeft" status --short
-git -C "/Users/sohroy/Documents/Research/tiny-llm" rev-parse HEAD
-git -C "/Users/sohroy/Documents/Research/tiny-llm" status --short
-pdm run python --version
-pdm run python -c 'from importlib.metadata import version; print({name: version(name) for name in ("mlx", "matplotlib")})'
-```
-
-The PDM commands assume the tiny-llm working directory. Record hardware and seed alongside the versions. A seed supports reproducible inputs within a matching environment; do not assume bitwise-identical results across all library/hardware versions.
 
 
 ## References
@@ -227,4 +202,3 @@ The PDM commands assume the tiny-llm working directory. Record hardware and seed
 - [tiny-llm grouped-query attention exercises](https://skyzh.github.io/tiny-llm/week1-03-gqa.html)
 - [GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints](https://arxiv.org/abs/2305.13245)
 
-AttnWeft Week 2 uses selected exercises from tiny-llm Week 1; the project and course schedules are not equivalent.
